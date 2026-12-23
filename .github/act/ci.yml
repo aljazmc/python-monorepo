@@ -1,0 +1,38 @@
+name: CI python-monorepo
+
+on: workflow_dispatch
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        if: github.actor == 'nektos/act'
+        runs-on: actions
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            # ShellCheck and Ruff
+            - run: ./lint.sh
+
+    # the zipapp and the wheel: every app built, packed and tested on each
+    build:
+        needs: lint
+        if: github.actor == 'nektos/act'
+        runs-on: actions
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - name: Take over /ci
+              run: |
+                  sudo chown "$(id -u):$(id -g)" /ci
+                  rm -rf /ci/build
+                  mkdir -p /ci/build
+
+            - name: Build, pack and test the apps
+              run: |
+                  # every app, by the list of .github/packages.sh
+                  for app in $(.github/packages.sh list); do
+                      ./test.sh "$app"
+                  done
+                  cp -v build/*.pyz build/*.whl /ci/build/

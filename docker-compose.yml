@@ -1,0 +1,20 @@
+# The tools of ./project.sh, as in the CI, on the repository as it is on the
+# host: the files they write are the host user's.
+#
+#   python  Python 3.13, pip, pytest, Ruff and ShellCheck, in aljazmc/actions-debian,
+#           which build and test every app, and lint the repository.
+
+name: python-monorepo
+
+services:
+    python:
+        image: aljazmc/actions-debian:13.8-20261217@sha256:91ad6b7a05bdec457efd910062f76071c778b6ca05c528c89f5e64abe331dc9e
+        user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+        entrypoint: []
+        working_dir: /w
+        environment:
+            HOME: /tmp
+            # no __pycache__/ in the apps
+            PYTHONDONTWRITEBYTECODE: "1"
+        volumes:
+            - .:/w

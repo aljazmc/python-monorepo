@@ -1,0 +1,102 @@
+# Only the job lint, ShellCheck, runs for now: remove the "# " at the start of the other lines to enable the rest.
+#
+# # Releases the packages of .github/packages.sh on each push to main: every app whose
+# # version has no tag <app>-v<version> yet is built as a zipapp and a wheel, tested on each,
+# # and released on GitHub with that tag, its two files and the commits since its last
+# # release as notes. It runs on GitHub's own ubuntu-latest, with the Python of
+# # aljazmc/actions-debian, the image of the local CI (.github/act/ci.yml), and pytest.
+# # Raising an app's version is what releases it; an app changed with the same version only
+# # gets a warning. A failed job can be rerun: it keeps the release of its first run.
+#
+name: Release
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+# one release run at a time, never cancelled halfway
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    # the shell scripts, as the local CI lints them, before anything is released
+    lint:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            # ShellCheck comes with the runner; Ruff, which does not, runs in the local CI
+            - run: shellcheck lint.sh project.sh test.sh .github/packages.sh
+
+#     # the packages to release: those whose version has no tag <app>-v<version> yet
+#     plan:
+#         needs: lint
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 5
+#         outputs:
+#             packages: ${{ steps.plan.outputs.packages }}
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, which tell what is released
+#                   fetch-depth: 0
+#             - id: plan
+#               run: |
+#                   packages=$(.github/packages.sh unreleased)
+#                   echo "To release: $packages"
+#                   echo "packages=$packages" >> "$GITHUB_OUTPUT"
+#                   for package in $(.github/packages.sh stale); do
+#                       echo "::warning::$package changed since $(.github/packages.sh tag "$package") with the same version: raise its version to release it"
+#                   done
+#
+#     # one job an app: builds and tests it on every target, and releases it on GitHub with its tag
+#     release:
+#         needs: plan
+#         if: needs.plan.outputs.packages != '[]'
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 30
+#         permissions:
+#             contents: write  # to create the tag and the release
+#         strategy:
+#             fail-fast: false
+#             matrix:
+#                 package: ${{ fromJSON(needs.plan.outputs.packages) }}
+#         env:
+#             PACKAGE: ${{ matrix.package }}
+#         steps:
+#             - uses: actions/checkout@v7
+#               with:
+#                   # the tags too, for the notes since the last release
+#                   fetch-depth: 0
+#
+#             - name: Read the version and the tag
+#               run: |
+#                   {
+#                       echo "VERSION=$(.github/packages.sh version "$PACKAGE")"
+#                       echo "TAG=$(.github/packages.sh tag "$PACKAGE")"
+#                   } >> "$GITHUB_ENV"
+#
+#             - uses: actions/setup-python@v6
+#               with:
+#                   python-version: "3.13"
+#             - name: Install pytest
+#               run: python -m pip install pytest==9.2.0
+#
+#             - name: Build and test
+#               run: ./test.sh "$PACKAGE"
+#
+#             # a rerun of a failed job keeps the release of its first run
+#             - name: Release on GitHub, with its tag
+#               env:
+#                   GH_TOKEN: ${{ github.token }}
+#               run: |
+#                   if ! gh release view "$TAG" > /dev/null 2>&1; then
+#                       .github/packages.sh notes "$PACKAGE" > "$RUNNER_TEMP/notes.md"
+#                       gh release create "$TAG" build/"$PACKAGE-$VERSION".pyz build/"${PACKAGE//-/_}-$VERSION"-py3-none-any.whl \
+#                           --target "$GITHUB_SHA" --title "$PACKAGE $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+#                   fi

@@ -1,0 +1,12 @@
+# Ruff, for every app, its tests, the universal tests and build.py: the rules of
+# pyflakes, pycodestyle, isort, pyupgrade, bugbear and simplify, and its format.
+line-length = 120
+target-version = "py312"
+# with the builds, which ./project.sh clean removes
+cache-dir = "build/.ruff"
+extend-exclude = ["build"]
+# the packages of every app, first-party to isort
+src = [".", "*/src"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]

@@ -1,0 +1,2 @@
+# the apps of build.py, their virtual environments, and the cache of Ruff
+build/

@@ -1,0 +1,16 @@
+# The app, which build.py builds and packs, and packages.sh reads the version of.
+[project]
+name = "starter"
+version = "1.0.0"
+description = "Greets a given name, or the world: the template for new apps of python-monorepo."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+
+[project.scripts]
+starter = "starter.__main__:main"
+
+# for pip install ./starter, which build.py does not need
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"

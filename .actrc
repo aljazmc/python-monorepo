@@ -1,0 +1,5 @@
+-W .github/act/ci.yml
+-P actions=aljazmc/actions-debian:13.8-20261217@sha256:91ad6b7a05bdec457efd910062f76071c778b6ca05c528c89f5e64abe331dc9e
+--detect-event
+--container-options -v python-monorepo-ci:/ci
+--env-file /dev/null
